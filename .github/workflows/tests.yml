@@ -1,0 +1,20 @@
+name: tests
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Lint
+        run: pip install ruff==0.16.9 && ruff check .
+      - name: Decision logic
+        run: python tests/test_balancer.py
+      - name: TCP server and client
+        run: python tests/test_socket.py
+      - name: Dashboard request guard
+        run: python tests/test_dashboard.py
