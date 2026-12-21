@@ -1,0 +1,4 @@
+# Ryu controller. Needs Python 3.8 or 3.9, in its own venv.
+# Install "setuptools<58" wheel first: Ryu 4.34 does not build with newer setuptools.
+ryu==4.34
+eventlet==0.30.2

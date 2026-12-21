@@ -1,0 +1,4 @@
+# Analysis and graphs (analysis/analyze.py). The app, tests and dashboard use only the standard library.
+pandas
+matplotlib
+tabulate
