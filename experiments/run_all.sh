@@ -16,3 +16,5 @@ for t in 1 2 4 8; do
   for m in static adaptive; do run --scenario E6 --mode "$m" --threads "$t" "$@"; done
 done
 python3 analysis/analyze.py
+# hand the summary and graphs back to the user who ran sudo
+if [ -n "${SUDO_UID:-}" ]; then chown -R "$SUDO_UID:$SUDO_GID" results; fi

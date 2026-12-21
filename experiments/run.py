@@ -52,6 +52,16 @@ def wait_for(cond, what, timeout=20):
         time.sleep(0.2)
 
 
+def give_back(path):
+    """Under sudo, hand the results back to the user who ran sudo, so they can edit or delete them."""
+    uid, gid = os.environ.get('SUDO_UID'), os.environ.get('SUDO_GID')
+    if os.geteuid() != 0 or not uid or not gid:
+        return
+    for d, _, files in os.walk(path):
+        for p in [d] + [os.path.join(d, f) for f in files]:
+            os.chown(p, int(uid), int(gid))
+
+
 def ryu_listening():
     return bool(subprocess.run(['ss', '-ltnH', 'sport = :6653'], capture_output=True, text=True,
                                check=False).stdout.strip())
@@ -116,3 +126,4 @@ finally:
     net.stop()
     ryu.terminate()
     ryu.wait()
+    give_back(args.out)

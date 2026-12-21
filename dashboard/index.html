@@ -453,7 +453,7 @@ function table(rows,cols){
 }
 function srcPill(live,run){ return live?`<span class="source live">Measured on this machine${MACHINE?' ('+esc(MACHINE.host)+')':''} · ${new Date(run.finished*1000).toLocaleString()}</span>`:`` }
 function change(k,vs,va){ if(vs==null||va==null||!vs) return '–'; const M=METRIC[k]||{}; if(M.unit==='%'&&!M.better) return (va-vs>0?'+':'')+Math.round(va-vs)+' percentage points';
-  const r=va/vs; if(M.better==='higher') return r>=1.05?r.toFixed(1)+'× higher':'about the same'; if(r<=.95) return (vs/va>=2?(vs/va).toFixed(1)+'× lower':Math.round((1-r)*100)+'% lower'); return r>=1.05?Math.round((r-1)*100)+'% higher':'about the same' }
+  const r=va/vs; if(M.better==='higher'&&r>=1.05) return r.toFixed(1)+'× higher'; if(r<=.95) return (vs/va>=2?(vs/va).toFixed(1)+'× lower':Math.round((1-r)*100)+'% lower'); return r>=1.05?Math.round((r-1)*100)+'% higher':'about the same' }
 function renderResults(id){
   const e=EXP[id], box=$('#r-'+id); if(!box) return;
   if(e.ramp){
