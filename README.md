@@ -18,6 +18,9 @@ each network link, then installs OpenFlow rules so the switch carries the rest o
 - **Balanced load:** the same throughput and latency as round-robin, so the adaptive logic costs nothing
   when nothing is wrong
 
+**[Live demo →](https://leshawnlewispy.github.io/SDN-Adaptive-Load-Balancer/)** the dashboard with these recorded
+results, no install needed.
+
 ![Server crash on the dashboard: round-robin keeps failing, adaptive recovers](docs/failover.gif)
 
 ## The problem

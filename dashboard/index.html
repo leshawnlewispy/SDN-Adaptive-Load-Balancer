@@ -373,7 +373,7 @@ footer>*{max-width:1440px;width:100%;margin-inline:auto;filter:blur(var(--fb,0px
     <div><h3>On this page</h3><ul><li><a href="#how">How it works</a></li><li><a href="#scenarios">Scenarios</a></li><li><a href="#tests">Tests</a></li><li><a href="#results">Results</a></li></ul></div>
     <div><h3>Source</h3><ul><li><a href="https://github.com/leshawnlewispy/SDN-Adaptive-Load-Balancer">GitHub</a></li><li><a href="https://github.com/leshawnlewispy/SDN-Adaptive-Load-Balancer#readme">Read me</a></li><li><a href="https://github.com/leshawnlewispy/SDN-Adaptive-Load-Balancer/blob/main/LICENSE">MIT License</a></li></ul></div>
   </div>
-  <div class="base"><span>© 2026 Leshawn Arron Lewis</span><span id="conn"><i></i><span>Offline</span></span></div>
+  <div class="base"><span>© 2026 Leshawn Arron Lewis</span><span id="conn"><i></i><span>Recorded results</span></span></div>
 </footer>
 </div>
 
@@ -482,9 +482,10 @@ function renderResults(id){
 async function api(path,opt){ const r=await fetch(path,Object.assign({cache:'no-store'},opt)); const j=await r.json().catch(()=>({})); if(!r.ok) throw new Error(j.error||('HTTP '+r.status)); return j }
 async function loadResults(){
   try{ const ctl=new AbortController(); setTimeout(()=>ctl.abort(),3000); const d=await api('/api/results',{signal:ctl.signal}); LIVE=true; MACHINE=d.machine; RUNS=d.runs }catch{ LIVE=false; RUNS=REF }
-  const c=$('#conn'); c.classList.toggle('live',LIVE); c.lastElementChild.textContent=LIVE?('Connected to '+MACHINE.host):'Offline';
+  const c=$('#conn'); c.classList.toggle('live',LIVE); c.lastElementChild.textContent=LIVE?('Connected to '+MACHINE.host):'Recorded results';
   document.querySelectorAll('[data-run],#runTests').forEach(b=>b.disabled=!LIVE);
-  if(!LIVE) document.querySelectorAll('.runcard .status').forEach(p=>p.textContent='');
+  if(!LIVE){ const why='Runs need Mininet: start the dashboard on a Linux machine to use this (see the README).';
+    document.querySelectorAll('.runcard .status').forEach(p=>p.textContent=why); $('#testStatus').textContent='The tests run on the machine serving this page. Start the dashboard locally to run them (see the README).'; }
   renderAll();
 }
 async function startRun(sc,dur){
