@@ -98,6 +98,14 @@ def test_report_from_wrong_port_is_rejected():
     assert s1.active == 9 and lb.pick().name == 'srv2'
 
 
+def test_unknown_mode_is_rejected():
+    try:
+        Balancer([Server('srv1', '10.0.0.11', 'm1', 'A')], 'adaptiv')   # typo in LB_MODE
+    except ValueError:
+        return
+    raise AssertionError('a misspelled mode was accepted')
+
+
 if __name__ == '__main__':
     for name, fn in list(globals().items()):
         if name.startswith('test_'):

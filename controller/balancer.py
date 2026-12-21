@@ -39,7 +39,8 @@ class Server:
 
 class Balancer:
     def __init__(self, servers, mode='adaptive', now=time.time):
-        assert mode in ('static', 'adaptive')
+        if mode not in ('static', 'adaptive'):   # a real check: assert vanishes under python -O
+            raise ValueError(f"mode must be 'static' or 'adaptive', not {mode!r}")
         self.servers = {s.name: s for s in servers}
         self.mode, self.now = mode, now
         self._rr = itertools.cycle(servers)
