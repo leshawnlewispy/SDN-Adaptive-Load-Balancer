@@ -64,7 +64,7 @@ def handle(conn):
         conn.sendall((json.dumps(resp) + '\n').encode())
         with lock:
             done += 1
-    except (ValueError, KeyError, TypeError):
+    except (ValueError, KeyError, TypeError, RecursionError):   # RecursionError: deeply nested JSON
         try:
             conn.sendall((json.dumps({'id': req_id, 'error': 'bad request'}) + '\n').encode())
         except OSError:

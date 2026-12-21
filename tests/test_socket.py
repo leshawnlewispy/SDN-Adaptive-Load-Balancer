@@ -48,6 +48,7 @@ def test_server_and_client():
         assert ask(b'not json\n')['error'] == 'bad request'
         assert ask(b'{"id": 1, "size_kb": 10000000}\n')['error'] == 'bad request'   # would be ~10 GB
         assert ask(b'{"id": 2, "work_ms": -5}\n')['error'] == 'bad request'
+        assert ask(b'[' * 60000 + b'\n')['error'] == 'bad request'   # too deep for the JSON parser
     finally:
         srv.kill()
 

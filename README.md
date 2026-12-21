@@ -167,6 +167,10 @@ sudo env RYU=$RYU python3 experiments/run.py --scenario E4 --mode adaptive   # o
 sudo env RYU=$RYU python3 dashboard/server.py   # then open http://localhost:8000
 ```
 
+The dashboard listens on 127.0.0.1 only and accepts requests only from its own page. It runs as root and its
+buttons execute the experiment and test scripts from this folder, so run it on a single-user lab VM, not on a
+shared machine where other users could edit those files.
+
 ![Dashboard: the server crash scenario](docs/dashboard.png)
 
 **Live demo by hand** (two terminals):
