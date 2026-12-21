@@ -36,6 +36,13 @@ def test_allows_own_page():
     assert call('POST', '/api/run', GOOD, '{"scenario": "E9"}') == 400
 
 
+def test_rejects_bad_bodies():
+    assert call('POST', '/api/run', {**GOOD, 'Content-Length': '999999999'}, '{}') == 413  # never read
+    assert call('POST', '/api/run', {**GOOD, 'Content-Length': '-1'}, '{}') == 413
+    assert call('POST', '/api/run', {**GOOD, 'Content-Length': 'abc'}, '{}') == 413
+    assert call('POST', '/api/run', GOOD, '[1, 2]') == 400       # JSON, but not an object
+
+
 def test_p95_matches_pandas_linear():
     assert dash.p95([10, 20]) == 19.5
     assert dash.p95([7]) == 7

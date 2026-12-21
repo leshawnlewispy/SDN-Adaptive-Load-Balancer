@@ -1,4 +1,7 @@
 # Ryu controller. Needs Python 3.8 or 3.9, in its own venv.
 # Install "setuptools<58" wheel first: Ryu 4.34 does not build with newer setuptools.
 ryu==4.34
+# eventlet is pinned to 0.30.2 because newer versions break Ryu 4.34.
+# Its known CVEs are in eventlet's websocket and WSGI server code, which this
+# project never uses: the controller only speaks OpenFlow, locally in Mininet.
 eventlet==0.30.2

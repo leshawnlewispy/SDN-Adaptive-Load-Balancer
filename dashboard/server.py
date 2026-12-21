@@ -180,9 +180,17 @@ class Handler(BaseHTTPRequestHandler):
         if not self._trusted(post=True):
             return self._send(403, {'error': 'forbidden: requests must come from the dashboard page'})
         try:
-            body = json.loads(self.rfile.read(int(self.headers.get('Content-Length') or 0)) or b'{}')
+            n = int(self.headers.get('Content-Length') or 0)
+        except ValueError:
+            n = -1
+        if not 0 <= n <= 65536:   # never read a huge, negative or garbled length
+            return self._send(413, {'error': 'body must be under 64 KB'})
+        try:
+            body = json.loads(self.rfile.read(n) or b'{}')
         except ValueError:
             return self._send(400, {'error': 'body must be JSON'})
+        if not isinstance(body, dict):
+            return self._send(400, {'error': 'body must be a JSON object'})
         if self.path == '/api/tests':
             return self._send(200, run_tests())
         if self.path != '/api/run':
