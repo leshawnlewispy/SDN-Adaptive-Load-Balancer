@@ -15,8 +15,10 @@ each network link, then installs OpenFlow rules so the switch carries the rest o
   the rest of the run, because the dead server is detected and its flows deleted
 - **Hot server:** p95 latency after the event **649 ms → 120 ms** (5.4× lower)
 - **Unequal servers:** throughput **30.5 → 69.2 req/s** (2.3× higher), p95 latency **895 ms → 220 ms**
-- **Balanced load:** the same throughput and latency as round-robin, so the adaptive logic costs nothing
-  when nothing is wrong
+- **Congested link:** throughput **55.5 → 60.9 req/s** (10 % higher, average of three runs), because new connections move
+  to the free path
+- **Balanced load:** the same throughput and latency as round-robin at 12 client threads, and about 2 % less throughput
+  at 24
 
 **[Live demo →](https://leshawnlewispy.github.io/SDN-Adaptive-Load-Balancer/)** the dashboard with these recorded
 results, no install needed.
@@ -100,7 +102,7 @@ Every scenario runs twice, once with round-robin (the baseline) and once adaptiv
 | E2 | Unequal servers | srv3 has 2 workers instead of 8 and runs 2× slower |
 | E3 | Hot server | h4 sends slow requests straight to srv1, bypassing the balancer |
 | E4 | Server crash | the srv2 process is killed |
-| E5 | Link congestion | h4 sends 9 Mbit/s of UDP across link A |
+| E5 | Link congestion | srv1 sends 9 Mbit/s of UDP to h4 across link A, the direction responses travel |
 | E6 | Scale-up | E1 with 1, 2, 4 and 8 threads per client host |
 
 Measured: throughput, mean and p95 latency, p95 after the event, error rate, each server's share, Jain's
@@ -108,7 +110,7 @@ fairness of server utilisation, and (E4) how long errors last after the crash.
 
 ## Results
 
-One run per scenario and mode, on a 4-core Ubuntu VM.
+One run per scenario and mode (three for E5), on a 4-core Ubuntu VM.
 
 | Scenario | Metric | Round-robin | Adaptive |
 |---|---|---|---|
@@ -116,19 +118,24 @@ One run per scenario and mode, on a 4-core Ubuntu VM.
 | E2 unequal servers | throughput · p95 latency | 30.5 req/s · 895 ms | **69.2 req/s · 220 ms** |
 | E3 hot server | p95 after the event | 649 ms | **120 ms** |
 | E4 server crash | failed requests · error window | 21.4 % · 20 s (until the end) | **3.3 % · 3.7 s** |
-| E5 link congestion | p95 after the event | 113 ms | 121 ms |
+| E5 link congestion | throughput · p95 after the event | 55.3 req/s · 309 ms | **61.8 req/s** · 294 ms |
 | E6 24 client threads | throughput · p95 latency | 146 req/s · 126 ms | 143 req/s · 136 ms |
 
-**Where it doesn't win.** In E5 the controller does what it should: it sees link A filling up and moves
-traffic to link B (srv3's share goes from 33 % to 47 %). But the congestion barely slowed round-robin in the
-first place, because the requests are small and 9 Mbit/s of UDP still leaves them room. So there was little to
-gain, and srv3 doing half the work cost a few milliseconds. At 24 client threads with nothing wrong (E6), adaptive
-gets about 2 % less throughput and 8 % higher p95 latency than round-robin: when the servers are equal, perfect
-rotation is already optimal and adaptive's choices add a little noise. A harsher E5 (a saturated link, larger responses) is on the list below.
+**What link awareness is worth (E5).** srv1 and srv2 share link A. When it fills up, round-robin keeps sending them two
+thirds of the requests and every client slows down. Adaptive sees the traffic on the link and moves requests to srv3 on
+link B (its share goes from 33 % to 49 %). While the link is congested, throughput is 53.9 req/s instead of 43.9. E5 was
+run three times: over the whole run, round-robin got 55.3, 55.7 and 55.6 req/s and adaptive 61.8, 59.1 and 61.9. The p95
+latency hardly improves (one of the three runs was slightly worse), because requests that still cross link A are slow in
+both modes. The table and graphs show the first run.
+
+**Where it doesn't win.** At 24 client threads with nothing wrong (E6), adaptive gets about 2 % less throughput and 8 %
+higher p95 latency than round-robin: when the servers are equal, perfect rotation is already optimal and adaptive's
+choices add a little noise.
 
 ![Latency](results/latency.png)
 ![E3: hot server over time](results/e3_timeline.png)
 ![E4: server crash over time](results/e4_timeline.png)
+![E5: congested link over time](results/e5_timeline.png)
 
 Full numbers are in [`results/summary.md`](results/summary.md).
 
@@ -207,10 +214,15 @@ tests/        unit, socket and dashboard tests (run in CI on every push)
 - **The topology is hard-coded.** Server addresses and switch ports are constants in the controller. Next:
   learn them with LLDP topology discovery and let servers register through their first load report.
 - **The weights are not tuned.** Next: a sweep over the three weights on E2, E3 and E5.
-- **One run per scenario.** The large gaps (E2, E3, E4) are far outside run-to-run noise; the small ones
-  (E1, E5, E6) are not. Next: repeat each run five times and report the spread.
-- **E5 is too gentle.** The congestion hardly hurts round-robin, so it can't show what link awareness is worth.
-  Next: saturate the link fully and use larger responses.
+- **One run per scenario,** except E5. The large gaps (E2, E3, E4) are far outside run-to-run noise; the small ones
+  (E1, E6) are not. Next: repeat each run five times and report the spread.
+- **Quiet connections expire after 60 s.** The NAT rules are removed after 60 s without a packet, so a request that takes
+  longer than that to answer fails. Next: TCP keepalives or a configurable timeout.
+- **A server that drops off the network leaves open connections hanging** until the client times out. A killed process
+  is handled quickly because its host still refuses connections. Next: have the controller send a TCP reset.
+- **No protection against connection floods.** Every new connection costs a controller decision and two flow rules.
+  Next: rate-limit new connections per client with OpenFlow meters.
+- **Ryu is no longer maintained.** Next: move to os-ken, OpenStack's maintained fork.
 - **CPU is a weak signal in Mininet,** since every host shares the same machine.
 - **One edge switch makes the decisions.** More client-facing switches would need the connection table shared
   between them.

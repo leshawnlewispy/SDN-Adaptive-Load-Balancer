@@ -19,9 +19,11 @@ def link_rate(prev, cur):
 
     Each direction has LINK_BPS of its own, so the busier direction is the bottleneck.
     Adding rx and tx together would report a half-full link as full.
+    Returns None if there is no usable sample: no time passed, or the counters went backwards
+    (switch restart), which would otherwise look like a negative load and attract all traffic.
     """
     dt = cur[2] - prev[2]
-    if dt <= 0:
+    if dt <= 0 or cur[0] < prev[0] or cur[1] < prev[1]:
         return None
     return max(cur[0] - prev[0], cur[1] - prev[1]) * 8 / dt
 

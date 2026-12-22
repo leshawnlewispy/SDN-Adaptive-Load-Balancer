@@ -83,6 +83,12 @@ def test_link_rate_uses_busier_direction():
     assert link_rate((0, 0, 1.0), (half, half, 1.0)) is None    # no time passed
 
 
+def test_link_rate_ignores_counter_reset():
+    # a restarted switch counts from 0 again; a negative rate would make the link look better than idle
+    assert link_rate((9e6, 9e6, 0.0), (100, 100, 1.0)) is None
+    assert link_rate((9e6, 100, 0.0), (100, 9e6, 1.0)) is None
+
+
 def test_report_from_wrong_port_is_rejected():
     # a client claiming to be an idle srv1 must not pull traffic onto it
     s1, s2 = Server('srv1', '10.0.0.11', 'm1', 'A', attach=(2, 2)), Server('srv2', '10.0.0.12', 'm2', 'A')

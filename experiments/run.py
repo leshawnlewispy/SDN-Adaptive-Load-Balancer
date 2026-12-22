@@ -8,7 +8,8 @@ Scenarios (clients h1-h3 always generate the load; h4 is the "disturbance"):
   E2 unequal servers   srv3 is a smaller machine: 2 workers instead of 8, 2x slower
   E3 hot server        at t=D/3, h4 hammers srv1 directly (bypassing the LB) with slow requests
   E4 server failure    at t=D/3, srv2 process is killed
-  E5 link congestion   at t=D/3, h4 floods link A with 9 Mbit/s UDP iperf toward srv1
+  E5 link congestion   at t=D/3, srv1 floods link A with 9 Mbit/s UDP iperf toward h4,
+                       the direction the responses travel (each direction has its own 10 Mbit/s)
   E6 scale-up          E1 with --threads 1/2/4/8 (run_all.sh loops it)
 Output: results/<scenario>_<mode>_t<threads>/{h1,h2,h3}.csv, controller.csv, meta.json
 """
@@ -95,7 +96,7 @@ try:
         servers[n] = net[n].popen([PY, os.path.join(APP, 'server.py'), '--name', n,
                                    '--workers', '2' if weak else '8', '--slow', '2.0' if weak else '1.0'])
     if args.scenario == 'E5':
-        procs.append(net['srv1'].popen(['iperf', '-s', '-u']))
+        procs.append(net['h4'].popen(['iperf', '-s', '-u']))
     wait_for(all_servers_healthy, 'load reports from srv1, srv2 and srv3')
 
     clients = [net[h].popen([PY, os.path.join(APP, 'client.py'), '--name', h, '--threads', str(args.threads),
@@ -111,7 +112,7 @@ try:
     elif args.scenario == 'E4':
         servers['srv2'].kill()
     elif args.scenario == 'E5':
-        procs.append(net['h4'].popen(['iperf', '-c', '10.0.0.11', '-u', '-b', '9M', '-t', rest]))
+        procs.append(net['srv1'].popen(['iperf', '-c', '10.0.0.4', '-u', '-b', '9M', '-t', rest]))
     else:
         event_ts = None
     for c in clients:

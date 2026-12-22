@@ -18,6 +18,7 @@ import os
 import sys
 import time
 
+from ryu import cfg
 from ryu.base import app_manager
 from ryu.controller import ofp_event
 from ryu.controller.handler import CONFIG_DISPATCHER, MAIN_DISPATCHER, set_ev_cls
@@ -28,11 +29,15 @@ from ryu.ofproto import ofproto_v1_3
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from balancer import Balancer, Server, link_rate
 
+# OpenFlow here is unencrypted and unauthenticated, and Ryu listens on every interface by default.
+# Mininet runs on this machine, so stay local. --ofp-listen-host still overrides this.
+cfg.CONF.set_default('ofp_listen_host', '127.0.0.1')
+
 VIP, VIP_MAC, APP_PORT = '10.0.0.100', '00:00:00:00:01:00', 8080
 REPORT_IP, REPORT_MAC, REPORT_PORT = '10.0.0.254', '00:00:00:00:02:54', 9999
 S1 = 1                        # dpid of the edge switch (clients attach here)
 LINK_PORT = {'A': 5, 'B': 6}  # s1 port toward s2 (link A) and s3 (link B)
-FLOW_IDLE = 10                # seconds an idle NAT flow lives
+FLOW_IDLE = 60                # seconds an idle NAT flow lives; a request that stays silent longer than this breaks
 SERVERS = [
     Server('srv1', '10.0.0.11', '00:00:00:00:00:11', 'A', attach=(2, 2)),  # s2 port 2 (topo.py)
     Server('srv2', '10.0.0.12', '00:00:00:00:00:12', 'A', attach=(2, 3)),  # s2 port 3
